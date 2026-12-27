@@ -106,6 +106,7 @@ ordered = comp["F1"].sort_values(ascending=False)
 gap_top2 = ordered.iloc[0] - ordered.iloc[1]
 acc_recall_gap = (comp["Accuracy"] - comp["Recall"]).mean() * 100
 best_tuned = tune["Tuned F1"].idxmax()
+best_tuned_recall = tune["Tuned Recall"].idxmax()
 
 WHY = {
     "Logistic Regression": ("Most of the features relate to churn in a fairly direct way (short tenure, month-to-month "
@@ -142,15 +143,27 @@ conclusion = [
     (f"<b>Accuracy is misleading here.</b> Only about {summary['churn_rate_pct']}% of customers churn, so every model "
      f"reached a high accuracy, but recall averaged {acc_recall_gap:.0f} percentage points lower than accuracy: "
      f"the untuned models miss many of the customers who actually leave. That is why I judged the models mainly on F1 and recall."),
-    (f"<b>Tuning helped.</b> After a cross-validated search, the tuned {best_tuned} reached an F1 of "
+    (("<b>Tuning helped.</b>" if t_gain > 0 else "<b>Tuning made little difference to F1.</b>") +
+     f" After a cross-validated search, the tuned {best_tuned} reached an F1 of "
      f"{f3(tune.loc[best_tuned, 'Tuned F1'])} ({t_gain:+.3f}) and a recall of {f3(tune.loc[best_tuned, 'Tuned Recall'])} "
      f"({r_gain:+.3f}), while precision changed by {p_change:+.3f}. The searches favoured settings that give churners more "
-     f"weight, which catches more of them at the cost of more false alarms."),
+     f"weight, which catches more of them at the cost of more false alarms."
+     + (f" Tuning also changed the ranking: the baseline winner, {best_f1}, was overtaken by the tuned {best_tuned}."
+        if best_tuned != best_f1 else "")),
     (f"<b>Recommendation.</b> If the goal is to find customers who are about to leave so they can be offered a retention deal, "
-     f"I would use the tuned {best_tuned}, because it catches the most churners for a similar overall score. The result "
-     f"should be treated as a ranking tool, not a guarantee: the models were tested on one split of one dataset, and "
+     f"I would use the tuned {best_tuned}, because it has the best F1 after tuning ({f3(tune.loc[best_tuned, 'Tuned F1'])}), "
+     f"which balances catching churners against false alarms. "
+     + (f"The tuned {best_tuned_recall} has the highest recall ({f3(tune.loc[best_tuned_recall, 'Tuned Recall'])}), so it would be "
+        f"the better pick if missing a churner costs much more than a wasted offer. "
+        if best_tuned_recall != best_tuned else
+        "It also has the highest recall of the three tuned models. ")
+     + f"The result should be treated as a ranking tool, not a guarantee: the models were tested on one split of one dataset, and "
      f"a next step would be to try a different threshold or cost-sensitive learning once the cost of a missed churner is known."),
 ]
+
+reg_note = ("Both models score close to 1 because the monthly price is mostly set by which services a customer has, "
+            "so this target is easy to predict. It is shown to demonstrate the regression metrics, not as a finding about churn."
+            if reg is not None and reg["R2"].max() > 0.95 else "")
 
 # ------------------------------------------------------------------- styles
 ss = getSampleStyleSheet()
@@ -394,7 +407,7 @@ def build_pdf():
     if reg is not None:
         s.append(P("Extra: regression metrics", H2))
         s.append(P("To cover Linear Regression and the regression metrics, I predicted MonthlyCharges, a numeric target, "
-                   "from the other customer details (excluding Churn, TotalCharges and avg_monthly_spend, which would leak the answer)."))
+                   "from the other customer details (excluding Churn, TotalCharges and avg_monthly_spend, which would leak the answer). " + reg_note))
         s += table([["Model", "MAE", "MSE", "RMSE", "R2", "Training time (s)"]] +
                    [[n, f3(r["MAE"]), f3(r["MSE"]), f3(r["RMSE"]), f3(r["R2"]), f"{r['Training Time (s)']:.3f}"]
                     for n, r in reg.iterrows()], [4.6 * cm, 2.4 * cm, 2.4 * cm, 2.4 * cm, 2.4 * cm, 2.8 * cm])
@@ -655,6 +668,8 @@ Logistic Regression was tuned with `GridSearchCV`. Random Forest and XGBoost wer
 The dataset's target is a yes/no label, so MAE, MSE, RMSE and R2 do not apply to the main task. To show them, I also predicted `MonthlyCharges` with two regression models.
 
 {md_table(reg, ['MAE', 'MSE', 'RMSE', 'R2'])}
+
+{reg_note}
 """
     text += dashboard_md()
     text += f"""
