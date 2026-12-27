@@ -1,0 +1,7 @@
+Model,Training Time (s),Prediction Time (s),Accuracy,Precision,Recall,F1,ROC-AUC,CV F1 (5-fold),Advantages,Limitations
+Logistic Regression,0.335,0.006,0.8055,0.6592,0.5535,0.6017,0.8424,0.5931,"Fast, simple, easy to explain; coefficients show which features push churn up or down","Assumes a mostly linear relationship, so it can miss complex patterns"
+KNN,0.004,0.135,0.7807,0.5926,0.5561,0.5738,0.8186,0.5844,No training step; makes no assumptions about the data,Slow at prediction time; sensitive to scaling and to the choice of k
+XGBoost,0.276,0.05,0.7956,0.6433,0.516,0.5727,0.8368,0.5766,Often the most accurate on tabular data; handles imbalance with scale_pos_weight,Many settings to tune; less transparent than simple models
+Decision Tree,0.157,0.004,0.7892,0.6215,0.5267,0.5702,0.8257,0.5778,Easy to read as a set of rules; needs no scaling,A single tree can overfit or change a lot with small changes in the data
+Random Forest,2.196,0.246,0.7935,0.6416,0.5027,0.5637,0.8276,0.5507,Handles interactions and non-linear patterns; resists overfitting; shows feature importance,Slower and larger than one tree; harder to explain
+SVM,6.128,0.522,0.7906,0.6458,0.4679,0.5426,0.8009,0.5666,"Flexible, non-linear boundary; works well on scaled data",Slow on large data; probabilities are costly; hard to interpret

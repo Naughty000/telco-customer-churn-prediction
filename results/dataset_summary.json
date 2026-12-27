@@ -1,0 +1,19 @@
+{
+  "raw_rows": 7043,
+  "raw_cols": 21,
+  "churn_rate_pct": 26.5,
+  "blank_total_charges": 11,
+  "blank_fill_method": "0 (the customers have tenure 0, so nothing has been billed yet)",
+  "duplicates_found": 0,
+  "same_details_kept": 22,
+  "rows_after_cleaning": 7043,
+  "features_after_encoding": 25,
+  "train_rows": 5634,
+  "test_rows": 1409,
+  "binary_columns": 12,
+  "one_hot_columns": [
+    "InternetService",
+    "Contract",
+    "PaymentMethod"
+  ]
+}
