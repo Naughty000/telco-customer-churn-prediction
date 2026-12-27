@@ -36,6 +36,8 @@ DATE = datetime.date.today().strftime("%d %B %Y")
 REPO_NAME = "telco-customer-churn-prediction"
 REPO = f"https://github.com/Naughty000/{REPO_NAME}"
 NOTEBOOK_FILE = "telco_churn_model_comparison.ipynb"
+LIVE_APP = ""  # paste your Streamlit link here after deploying, for example https://your-name.streamlit.app
+VIDEO_URL = ""  # paste the github.com/user-attachments/assets/... link of your demo video here (optional)
 DATASET_URL = "https://www.kaggle.com/datasets/blastchar/telco-customer-churn"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,6 +56,12 @@ CODE_SHOTS = [
     ("code_models.png", "Part 2: defining and training the six models"),
     ("code_evaluation.png", "Part 3: evaluation metrics and confusion matrices"),
     ("code_tuning.png", "Bonus: GridSearchCV and RandomizedSearchCV"),
+]
+APP_SHOTS = [
+    ("app_overview.png", "Dashboard: overview"),
+    ("app_model_comparison.png", "Dashboard: model comparison"),
+    ("app_predict.png", "Dashboard: churn risk estimator"),
+    ("app_explore.png", "Dashboard: explore the data"),
 ]
 OUTPUT_SHOTS = [
     ("output_missing_values.png", "Blank TotalCharges values found and handled"),
@@ -422,8 +430,20 @@ def build_pdf():
         if item:
             s.append(item)
 
+    dash_items = [shot(f, c, max_h=8.5 * cm, placeholder=False) for f, c in APP_SHOTS]
+    dash_items = [d for d in dash_items if d]
+    if LIVE_APP or dash_items:
+        s.append(P("10. Interactive Dashboard (Extra)", H1))
+        s.append(P("As an extra, I built a Streamlit dashboard (the app folder of the repository). It shows the dataset "
+                   "overview, the model comparison and tuning results, a form that estimates the churn risk of a "
+                   "customer with any of the three tuned models, and a page for exploring churn by customer detail."))
+        if LIVE_APP:
+            s.append(P(f"Live dashboard: <link href='{LIVE_APP}' color='#1F3A5F'>{LIVE_APP}</link>"))
+        s += dash_items
+    dash_no = 11 if (LIVE_APP or dash_items) else 10
+
     s.append(PageBreak())
-    s.append(P("10. Code and Output Screenshots", H1))
+    s.append(P(f"{dash_no}. Code and Output Screenshots", H1))
     s.append(P("Code", H2))
     for f, c in CODE_SHOTS:
         s.append(shot(f, c))
@@ -431,9 +451,9 @@ def build_pdf():
     for f, c in OUTPUT_SHOTS:
         s.append(shot(f, c))
 
-    s.append(P("11. GitHub Repository Link", H1))
+    s.append(P(f"{dash_no + 1}. GitHub Repository Link", H1))
     s.append(P(f"<link href='{REPO}' color='#1F3A5F'>{REPO}</link>"))
-    s.append(P("The repository contains the dataset, the notebook, the charts, the result tables and this report."))
+    s.append(P("The repository contains the dataset, the notebook, the charts, the result tables, the dashboard and this report."))
     doc.multiBuild(s)
     print("Report written to", PDF_FILE)
 
@@ -450,52 +470,158 @@ def md_table(df, cols, fmt=None):
 
 def img_md(filename, alt, width=700):
     path = find_image(filename)
-    return f'<img src="images/{os.path.basename(path)}" width="{width}" alt="{alt}"><br>{alt}\n' if path else ""
+    if not path:
+        return ""
+    return f'<img src="images/{os.path.basename(path)}" width="{width}" alt="{alt}"><br>{alt}\n'
+
+
+def gallery(pairs, width=440):
+    """A two-column table of the images that exist. Returns an empty string when none do."""
+    cells = []
+    for filename, caption in pairs:
+        path = find_image(filename)
+        if path:
+            cells.append(f'<td><img src="images/{os.path.basename(path)}" width="{width}"><br>{caption}</td>')
+    if not cells:
+        return ""
+    rows = []
+    for i in range(0, len(cells), 2):
+        pair = cells[i:i + 2]
+        if len(pair) == 1:
+            pair[0] = pair[0].replace("<td>", '<td colspan="2">', 1)
+        rows.append("<tr>\n" + "\n".join(pair) + "\n</tr>")
+    return "<table>\n" + "\n".join(rows) + "\n</table>\n"
+
+
+SHOT_CAPTIONS = dict(CODE_SHOTS + OUTPUT_SHOTS + APP_SHOTS)
+
+
+def shots_for(*names):
+    return gallery([(n, SHOT_CAPTIONS[n]) for n in names])
+
+
+def dashboard_md():
+    has_shots = any(find_image(f) for f, _ in APP_SHOTS)
+    if not (LIVE_APP or VIDEO_URL or has_shots):
+        return ""
+    live = (f"Live dashboard: [open it here]({LIVE_APP}). Free apps go to sleep when nobody has used them for a while, "
+            f"so the first load can take about 30 seconds.\n\n") if LIVE_APP else ""
+    video = f"Demo video:\n\n{VIDEO_URL}\n\n" if VIDEO_URL else ""
+    return f"""
+## Dashboard
+
+I also built a Streamlit dashboard in the `app` folder. It has four tabs: Overview, Model comparison, Predict churn and Explore the data. The comparison tab charts any metrics you pick and shows the tuning results. The Predict churn tab estimates the risk of a customer leaving with any of the three tuned models, from a form of customer details, and for Logistic Regression it also shows what pushes the risk up or down.
+
+{live}{video}{gallery(APP_SHOTS, 440)}"""
 
 
 def build_readme():
     plain_conclusion = [c.replace("<b>", "").replace("</b>", "") for c in conclusion]
     m = comp.sort_values("F1", ascending=False)
-    shots = "".join(img_md(f, c, 700) + "\n" for f, c in CODE_SHOTS + OUTPUT_SHOTS)
+    report_blob = f"{REPO}/blob/main/report/Task_02_Report.pdf"
+    report_raw = f"{REPO}/raw/main/report/Task_02_Report.pdf"
+    colab = f"https://colab.research.google.com/github/Naughty000/{REPO_NAME}/blob/main/notebook/{NOTEBOOK_FILE}"
+
+    has_dashboard = bool(dashboard_md())
+    sections = ["Why this dataset", "The data", "Preprocessing", "Models", "Results",
+                "Hyperparameter tuning (bonus)", "Conclusion"]
+    if reg is not None:
+        sections.append("Extra: regression metrics")
+    if has_dashboard:
+        sections.append("Dashboard")
+    sections += ["Limits and next steps", "Running it", "What is in the repository"]
+    anchor = lambda s: s.lower().replace(":", "").replace("(", "").replace(")", "").replace(" ", "-")
+    contents = "\n".join(f"{i}. [{s}](#{anchor(s)})" for i, s in enumerate(sections, 1))
+
+    top_links = [f"Notebook: [notebook/{NOTEBOOK_FILE}](notebook/{NOTEBOOK_FILE}) (you can also [open it in Colab]({colab}))",
+                 f"Report: [view online]({report_blob}) | [download PDF]({report_raw})"]
+    if LIVE_APP:
+        top_links.append(f"Live dashboard: [{LIVE_APP.replace('https://', '').rstrip('/')}]({LIVE_APP})")
+    if VIDEO_URL:
+        top_links.append("Dashboard demo video: [watch it below](#dashboard)")
+
+    glance = [("Problem", "Predict whether a telecom customer will churn (leave), a classification task"),
+              ("Dataset", f"Telco Customer Churn from [Kaggle]({DATASET_URL}), {summary['raw_rows']:,} customers, {summary['raw_cols']} columns"),
+              ("Churn rate", f"{summary['churn_rate_pct']}%"),
+              ("Models", "Logistic Regression, Decision Tree, Random Forest, KNN, SVM, XGBoost"),
+              ("Best model (F1)", f"{best_f1}, F1 {f3(comp.loc[best_f1, 'F1'])}"),
+              ("After tuning", f"{best_tuned}, F1 {f3(tune.loc[best_tuned, 'Tuned F1'])}, recall {f3(tune.loc[best_tuned, 'Tuned Recall'])}"),
+              ("Dashboard", "Streamlit app with a churn-risk estimator" + (", deployed online" if LIVE_APP else "")),
+              ("Tools", "Python, pandas, NumPy, scikit-learn, XGBoost, Matplotlib, Seaborn, Plotly, Streamlit")]
+    glance_md = "| | |\n|---|---|\n" + "\n".join(f"| {a} | {b} |" for a, b in glance)
+
     text = f"""# Telco Customer Churn Prediction: Comparing Machine Learning Models
 
 This is my submission for Task 02 of the Devixo Solutions AI/ML Internship Program. I trained six models to predict which telecom customers will leave, compared them fairly, and tuned the best ones.
 
-Report: [report/Task_02_Report.pdf](report/Task_02_Report.pdf)
-Notebook: [notebook/{NOTEBOOK_FILE}](notebook/{NOTEBOOK_FILE}) ([open in Colab](https://colab.research.google.com/github/Naughty000/{REPO_NAME}/blob/main/notebook/{NOTEBOOK_FILE}))
+""" + "\n".join(top_links) + f"""
 
 ## At a glance
 
-| | |
-|---|---|
-| Problem | Predict customer churn (yes or no), a classification task |
-| Dataset | Telco Customer Churn from [Kaggle]({DATASET_URL}), {summary['raw_rows']:,} customers |
-| Churn rate | {summary['churn_rate_pct']}% |
-| Models | Logistic Regression, Decision Tree, Random Forest, KNN, SVM, XGBoost |
-| Best model (F1) | {best_f1}, F1 {f3(comp.loc[best_f1, 'F1'])} |
-| After tuning | {best_tuned}, F1 {f3(tune.loc[best_tuned, 'Tuned F1'])}, recall {f3(tune.loc[best_tuned, 'Tuned Recall'])} |
-| Tools | Python, pandas, NumPy, scikit-learn, XGBoost, Matplotlib, Seaborn |
+{glance_md}
+
+## Contents
+
+{contents}
+
+## Why this dataset
+
+I chose Telco Customer Churn from Kaggle ([link]({DATASET_URL})), a sample dataset published by IBM. It has {summary['raw_rows']:,} customers, well past the 1,000-record minimum, and it suits the task for three reasons. `TotalCharges` is stored as text and hides {summary['blank_total_charges']} blank values that `isnull()` cannot see. Most columns are categories that need encoding. And only {summary['churn_rate_pct']}% of customers churn, so the classes are imbalanced, which is the situation where accuracy alone misleads and precision, recall and F1 matter.
 
 ## The data
 
-Each row is one customer with their services, contract, billing details, tenure and monthly charges, and a Churn column. Only {summary['churn_rate_pct']}% of customers churn, so the data is imbalanced. That matters later, because a model that always says "stays" would still look accurate.
+Each row is one customer, with the services they use, their contract and billing details, their tenure and monthly charges, and a `Churn` column that says whether they left.
+
+<details>
+<summary>Main columns</summary>
+
+| Column | Meaning |
+|---|---|
+| gender, SeniorCitizen, Partner, Dependents | Customer profile |
+| tenure | Months with the company |
+| PhoneService, MultipleLines | Phone services |
+| InternetService | DSL, Fiber optic or No |
+| OnlineSecurity, OnlineBackup, DeviceProtection, TechSupport, StreamingTV, StreamingMovies | Internet add-ons |
+| Contract | Month-to-month, One year or Two year |
+| PaperlessBilling, PaymentMethod | Billing details |
+| MonthlyCharges, TotalCharges | What the customer pays |
+| Churn | Yes if the customer left (the target) |
+| num_services, avg_monthly_spend | Added by me during preprocessing |
+
+</details>
 
 {img_md('class_balance.png', 'Customers who stayed and customers who churned', 520)}
 ## Preprocessing
 
-- `TotalCharges` was stored as text, with {summary['blank_total_charges']} blank entries that `isnull()` cannot see. I converted the column to numbers and filled the blanks with {summary['blank_fill_method']}.
+- `TotalCharges` had {summary['blank_total_charges']} blank entries. I converted the column to numbers and filled the blanks with {summary['blank_fill_method']}.
 - {dup_sentence()}
 - I dropped `customerID`, merged "No internet service" and "No phone service" into "No", and added two features: `num_services` and `avg_monthly_spend`.
 - Binary columns became 0 and 1, and `{"`, `".join(summary['one_hot_columns'])}` were one-hot encoded. That gives {summary['features_after_encoding']} features.
 - The data was split 80/20 (stratified), and the numeric columns were scaled with a scaler fitted on the training set only, to avoid leaking information from the test set.
 
-{img_md('eda_churn_by_contract.png', 'Churn rate by contract type', 520)}
-## Models and results
+{shots_for('code_preprocessing.png', 'output_missing_values.png')}
+{gallery([('eda_churn_by_contract.png', 'Churn rate by contract type'), ('eda_tenure_by_churn.png', 'Tenure of customers who stayed and who churned')])}
+## Models
 
-All six models were trained on the same scaled training data and evaluated on the same test set ({summary['test_rows']:,} customers).
+Six models were trained on the same scaled training data, with sensible settings and no tuning yet.
+
+| Model | Main setting |
+|---|---|
+| Logistic Regression | `max_iter=1000` |
+| Decision Tree | `max_depth=5` |
+| Random Forest | 200 trees |
+| KNN | 15 neighbours |
+| SVM | RBF kernel |
+| XGBoost | 200 trees, depth 4, learning rate 0.1 |
+
+{shots_for('code_models.png')}
+## Results
+
+All six models were evaluated on the same test set ({summary['test_rows']:,} customers).
 
 {md_table(m, ['Accuracy', 'Precision', 'Recall', 'F1', 'ROC-AUC', 'CV F1 (5-fold)'])}
 
+{shots_for('code_evaluation.png', 'output_results_table.png')}
 {img_md('metric_comparison.png', 'Accuracy, precision, recall and F1 for each model', 700)}
 {img_md('confusion_matrices.png', 'Confusion matrices on the test set', 760)}
 {img_md('roc_curves.png', 'ROC curves', 520)}
@@ -505,8 +631,8 @@ All six models were trained on the same scaled training data and evaluated on th
 |---|---|---|---|---|
 """ + "\n".join(f"| {n} | {r['Training Time (s)']:.3f} | {f3(r['F1'])} | {r['Advantages']} | {r['Limitations']} |" for n, r in m.iterrows()) + f"""
 
-{img_md('training_time.png', 'Training time by model', 520)}
-{img_md('feature_importance.png', 'Top 10 features in the Random Forest', 520)}
+{shots_for('output_comparison_table.png')}
+{gallery([('training_time.png', 'Training time by model'), ('feature_importance.png', 'Top 10 features in the Random Forest')])}
 ## Hyperparameter tuning (bonus)
 
 Logistic Regression was tuned with `GridSearchCV`. Random Forest and XGBoost were tuned with `RandomizedSearchCV`. All used 5-fold cross-validation and F1 as the score.
@@ -515,7 +641,8 @@ Logistic Regression was tuned with `GridSearchCV`. Random Forest and XGBoost wer
 |---|---|---|---|---|---|
 """ + "\n".join(f"| {n} | {f3(r['Baseline F1'])} | {f3(r['Tuned F1'])} | {f3(r['Baseline Recall'])} | {f3(r['Tuned Recall'])} | `{r['Best Parameters']}` |" for n, r in tune.iterrows()) + f"""
 
-{img_md('tuning_comparison.png', 'F1 and recall before and after tuning', 620)}
+{shots_for('code_tuning.png', 'output_tuning_table.png')}
+{gallery([('tuning_comparison.png', 'F1 and recall before and after tuning'), ('confusion_matrix_tuned.png', f'Confusion matrix of the tuned {best_tuned}')])}
 ## Conclusion
 
 {chr(10).join(chr(10) + p for p in plain_conclusion).strip()}
@@ -528,10 +655,21 @@ The dataset's target is a yes/no label, so MAE, MSE, RMSE and R2 do not apply to
 
 {md_table(reg, ['MAE', 'MSE', 'RMSE', 'R2'])}
 """
-    if shots.strip():
-        text += f"\n## Code and output screenshots\n\n{shots}"
+    text += dashboard_md()
     text += f"""
+## Limits and next steps
+
+- All results come from one 80/20 split of one dataset. Cross-validation on the training set points the same way, but a different split could reorder models that are close.
+- The dataset is a sample published by IBM, so these results show how the methods behave on this data and may not carry over to a real telecom company.
+- The models are judged at the default 0.5 cut-off. A natural next step is to choose the cut-off from the real cost of missing a churner against the cost of a retention offer.
+- A model estimate is a way to rank customers, not a certainty about any single person.
+- Feature importance shows which columns the model relied on. It does not prove that changing them would stop customers leaving.
+
 ## Running it
+
+To use the notebook, open it in Colab with the link at the top and run the cells in order. It saves the charts to `images/` and the result tables to `results/`. If the dataset is not found, upload `dataset/WA_Fn-UseC_-Telco-Customer-Churn.csv` in the Colab file panel.
+
+To run everything on your own machine:
 
 ```bash
 git clone {REPO}.git
@@ -540,20 +678,31 @@ pip install -r requirements.txt
 jupyter notebook notebook/{NOTEBOOK_FILE}
 ```
 
-Or open the notebook in Colab with the link at the top and run all cells. It saves the charts to `images/` and the result tables to `results/`.
+For the dashboard, """ + (f"you can use the hosted version at {LIVE_APP} without installing anything, or " if LIVE_APP else "") + f"""run it yourself:
+
+```bash
+pip install -r app/requirements.txt
+streamlit run app/app.py
+```
+
+It opens at http://localhost:8501 and reads the dataset and the files in `results/`.
 
 ## What is in the repository
 
 ```
 {REPO_NAME}/
+  app/         app.py and requirements.txt (Streamlit dashboard)
   dataset/     WA_Fn-UseC_-Telco-Customer-Churn.csv
   notebook/    {NOTEBOOK_FILE}
   images/      charts and screenshots
   results/     CSV and JSON result tables
   report/      Task_02_Report.pdf and build_report.py
+  .streamlit/  config.toml (dashboard theme)
   requirements.txt
   README.md
 ```
+
+Libraries used: pandas, NumPy, scikit-learn, XGBoost, Matplotlib, Seaborn, Plotly and Streamlit, all in Python 3.
 
 ## Author
 
