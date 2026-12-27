@@ -4,12 +4,14 @@ This is my submission for Task 02 of the Devixo Solutions AI/ML Internship Progr
 
 Notebook: [notebook/telco_churn_model_comparison.ipynb](notebook/telco_churn_model_comparison.ipynb) (you can also [open it in Colab](https://colab.research.google.com/github/Naughty000/telco-customer-churn-prediction/blob/main/notebook/telco_churn_model_comparison.ipynb))
 Report: [view online](https://github.com/Naughty000/telco-customer-churn-prediction/blob/main/report/Task_02_Report.pdf) | [download PDF](https://github.com/Naughty000/telco-customer-churn-prediction/raw/main/report/Task_02_Report.pdf)
-<!-- LIVE LINK: paste your Streamlit link, then delete this line and the line with the closing arrow.
-Live dashboard: [your-app-name.streamlit.app](PASTE-YOUR-STREAMLIT-LINK-HERE)
-END -->
-<!-- VIDEO LINK: after you add the demo video in the Dashboard section, delete this line and the closing line.
-Dashboard demo video: [watch it below](#dashboard)
-END -->
+
+Live dashboard: [https://arooj-churn-predictor.streamlit.app/]
+
+
+**Dashboard demo video:**
+
+https://github.com/user-attachments/assets/1a21842b-4549-4119-839b-5dee3eeff4ee
+
 
 ## At a glance
 
