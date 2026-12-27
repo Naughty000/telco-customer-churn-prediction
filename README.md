@@ -2,40 +2,108 @@
 
 This is my submission for Task 02 of the Devixo Solutions AI/ML Internship Program. I trained six models to predict which telecom customers will leave, compared them fairly, and tuned the best ones.
 
-Report: [report/Task_02_Report.pdf](report/Task_02_Report.pdf)
-Notebook: [notebook/telco_churn_model_comparison.ipynb](notebook/telco_churn_model_comparison.ipynb) ([open in Colab](https://colab.research.google.com/github/Naughty000/telco-customer-churn-prediction/blob/main/notebook/telco_churn_model_comparison.ipynb))
+Notebook: [notebook/telco_churn_model_comparison.ipynb](notebook/telco_churn_model_comparison.ipynb) (you can also [open it in Colab](https://colab.research.google.com/github/Naughty000/telco-customer-churn-prediction/blob/main/notebook/telco_churn_model_comparison.ipynb))
+Report: [view online](https://github.com/Naughty000/telco-customer-churn-prediction/blob/main/report/Task_02_Report.pdf) | [download PDF](https://github.com/Naughty000/telco-customer-churn-prediction/raw/main/report/Task_02_Report.pdf)
 
 ## At a glance
 
 | | |
 |---|---|
-| Problem | Predict customer churn (yes or no), a classification task |
-| Dataset | Telco Customer Churn from [Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn), 7,043 customers |
+| Problem | Predict whether a telecom customer will churn (leave), a classification task |
+| Dataset | Telco Customer Churn from [Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn), 7,043 customers, 21 columns |
 | Churn rate | 26.5% |
 | Models | Logistic Regression, Decision Tree, Random Forest, KNN, SVM, XGBoost |
 | Best model (F1) | Logistic Regression, F1 0.602 |
 | After tuning | Random Forest, F1 0.635, recall 0.759 |
-| Tools | Python, pandas, NumPy, scikit-learn, XGBoost, Matplotlib, Seaborn |
+| Dashboard | Streamlit app with a churn-risk estimator |
+| Tools | Python, pandas, NumPy, scikit-learn, XGBoost, Matplotlib, Seaborn, Plotly, Streamlit |
+
+## Contents
+
+1. [Why this dataset](#why-this-dataset)
+2. [The data](#the-data)
+3. [Preprocessing](#preprocessing)
+4. [Models](#models)
+5. [Results](#results)
+6. [Hyperparameter tuning (bonus)](#hyperparameter-tuning-bonus)
+7. [Conclusion](#conclusion)
+8. [Extra: regression metrics](#extra-regression-metrics)
+9. [Limits and next steps](#limits-and-next-steps)
+10. [Running it](#running-it)
+11. [What is in the repository](#what-is-in-the-repository)
+
+## Why this dataset
+
+I chose Telco Customer Churn from Kaggle ([link](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)), a sample dataset published by IBM. It has 7,043 customers, well past the 1,000-record minimum, and it suits the task for three reasons. `TotalCharges` is stored as text and hides 11 blank values that `isnull()` cannot see. Most columns are categories that need encoding. And only 26.5% of customers churn, so the classes are imbalanced, which is the situation where accuracy alone misleads and precision, recall and F1 matter.
 
 ## The data
 
-Each row is one customer with their services, contract, billing details, tenure and monthly charges, and a Churn column. Only 26.5% of customers churn, so the data is imbalanced. That matters later, because a model that always says "stays" would still look accurate.
+Each row is one customer, with the services they use, their contract and billing details, their tenure and monthly charges, and a `Churn` column that says whether they left.
+
+<details>
+<summary>Main columns</summary>
+
+| Column | Meaning |
+|---|---|
+| gender, SeniorCitizen, Partner, Dependents | Customer profile |
+| tenure | Months with the company |
+| PhoneService, MultipleLines | Phone services |
+| InternetService | DSL, Fiber optic or No |
+| OnlineSecurity, OnlineBackup, DeviceProtection, TechSupport, StreamingTV, StreamingMovies | Internet add-ons |
+| Contract | Month-to-month, One year or Two year |
+| PaperlessBilling, PaymentMethod | Billing details |
+| MonthlyCharges, TotalCharges | What the customer pays |
+| Churn | Yes if the customer left (the target) |
+| num_services, avg_monthly_spend | Added by me during preprocessing |
+
+</details>
 
 <img src="images/class_balance.png" width="520" alt="Customers who stayed and customers who churned"><br>Customers who stayed and customers who churned
 
 ## Preprocessing
 
-- `TotalCharges` was stored as text, with 11 blank entries that `isnull()` cannot see. I converted the column to numbers and filled the blanks with 0 (the customers have tenure 0, so nothing has been billed yet).
+- `TotalCharges` had 11 blank entries. I converted the column to numbers and filled the blanks with 0 (the customers have tenure 0, so nothing has been billed yet).
 - No duplicate customer records were found. 22 customers with identical details but different IDs were kept, because different customers can share the same plan.
 - I dropped `customerID`, merged "No internet service" and "No phone service" into "No", and added two features: `num_services` and `avg_monthly_spend`.
 - Binary columns became 0 and 1, and `InternetService`, `Contract`, `PaymentMethod` were one-hot encoded. That gives 25 features.
 - The data was split 80/20 (stratified), and the numeric columns were scaled with a scaler fitted on the training set only, to avoid leaking information from the test set.
 
-<img src="images/eda_churn_by_contract.png" width="520" alt="Churn rate by contract type"><br>Churn rate by contract type
+<table>
+<tr>
+<td><img src="images/code_preprocessing.png" width="440"><br>Part 1: loading, cleaning, encoding, splitting and scaling</td>
+<td><img src="images/output_missing_values.png" width="440"><br>Blank TotalCharges values found and handled</td>
+</tr>
+</table>
 
-## Models and results
+<table>
+<tr>
+<td><img src="images/eda_churn_by_contract.png" width="440"><br>Churn rate by contract type</td>
+<td><img src="images/eda_tenure_by_churn.png" width="440"><br>Tenure of customers who stayed and who churned</td>
+</tr>
+</table>
 
-All six models were trained on the same scaled training data and evaluated on the same test set (1,409 customers).
+## Models
+
+Six models were trained on the same scaled training data, with sensible settings and no tuning yet.
+
+| Model | Main setting |
+|---|---|
+| Logistic Regression | `max_iter=1000` |
+| Decision Tree | `max_depth=5` |
+| Random Forest | 200 trees |
+| KNN | 15 neighbours |
+| SVM | RBF kernel |
+| XGBoost | 200 trees, depth 4, learning rate 0.1 |
+
+<table>
+<tr>
+<td colspan="2"><img src="images/code_models.png" width="440"><br>Part 2: defining and training the six models</td>
+</tr>
+</table>
+
+## Results
+
+All six models were evaluated on the same test set (1,409 customers).
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC | CV F1 (5-fold) |
 |---|---|---|---|---|---|---|
@@ -45,6 +113,13 @@ All six models were trained on the same scaled training data and evaluated on th
 | Decision Tree | 0.789 | 0.622 | 0.527 | 0.570 | 0.826 | 0.578 |
 | Random Forest | 0.793 | 0.642 | 0.503 | 0.564 | 0.828 | 0.551 |
 | SVM | 0.791 | 0.646 | 0.468 | 0.543 | 0.801 | 0.567 |
+
+<table>
+<tr>
+<td><img src="images/code_evaluation.png" width="440"><br>Part 3: evaluation metrics and confusion matrices</td>
+<td><img src="images/output_results_table.png" width="440"><br>Evaluation metrics for all six models</td>
+</tr>
+</table>
 
 <img src="images/metric_comparison.png" width="700" alt="Accuracy, precision, recall and F1 for each model"><br>Accuracy, precision, recall and F1 for each model
 
@@ -63,9 +138,18 @@ All six models were trained on the same scaled training data and evaluated on th
 | Random Forest | 2.196 | 0.564 | Handles interactions and non-linear patterns; resists overfitting; shows feature importance | Slower and larger than one tree; harder to explain |
 | SVM | 6.128 | 0.543 | Flexible, non-linear boundary; works well on scaled data | Slow on large data; probabilities are costly; hard to interpret |
 
-<img src="images/training_time.png" width="520" alt="Training time by model"><br>Training time by model
+<table>
+<tr>
+<td colspan="2"><img src="images/output_comparison_table.png" width="440"><br>Model comparison table with advantages and limitations</td>
+</tr>
+</table>
 
-<img src="images/feature_importance.png" width="520" alt="Top 10 features in the Random Forest"><br>Top 10 features in the Random Forest
+<table>
+<tr>
+<td><img src="images/training_time.png" width="440"><br>Training time by model</td>
+<td><img src="images/feature_importance.png" width="440"><br>Top 10 features in the Random Forest</td>
+</tr>
+</table>
 
 ## Hyperparameter tuning (bonus)
 
@@ -77,7 +161,19 @@ Logistic Regression was tuned with `GridSearchCV`. Random Forest and XGBoost wer
 | Random Forest | 0.564 | 0.635 | 0.503 | 0.759 | `{'n_estimators': 200, 'min_samples_leaf': 10, 'max_depth': 12, 'class_weight': 'balanced'}` |
 | XGBoost | 0.573 | 0.630 | 0.516 | 0.791 | `{'subsample': 0.8, 'scale_pos_weight': 2.77, 'n_estimators': 200, 'max_depth': 5, 'learning_rate': 0.03}` |
 
-<img src="images/tuning_comparison.png" width="620" alt="F1 and recall before and after tuning"><br>F1 and recall before and after tuning
+<table>
+<tr>
+<td><img src="images/code_tuning.png" width="440"><br>Bonus: GridSearchCV and RandomizedSearchCV</td>
+<td><img src="images/output_tuning_table.png" width="440"><br>Results of hyperparameter tuning</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td><img src="images/tuning_comparison.png" width="440"><br>F1 and recall before and after tuning</td>
+<td><img src="images/confusion_matrix_tuned.png" width="440"><br>Confusion matrix of the tuned Random Forest</td>
+</tr>
+</table>
 
 ## Conclusion
 
@@ -100,26 +196,19 @@ The dataset's target is a yes/no label, so MAE, MSE, RMSE and R2 do not apply to
 | Linear Regression | 0.789 | 1.105 | 1.051 | 0.999 |
 | Random Forest Regressor | 0.882 | 1.385 | 1.177 | 0.998 |
 
-## Code and output screenshots
+## Limits and next steps
 
-<img src="images/code_preprocessing.png" width="700" alt="Part 1: loading, cleaning, encoding, splitting and scaling"><br>Part 1: loading, cleaning, encoding, splitting and scaling
-
-<img src="images/code_models.png" width="700" alt="Part 2: defining and training the six models"><br>Part 2: defining and training the six models
-
-<img src="images/code_evaluation.png" width="700" alt="Part 3: evaluation metrics and confusion matrices"><br>Part 3: evaluation metrics and confusion matrices
-
-<img src="images/code_tuning.png" width="700" alt="Bonus: GridSearchCV and RandomizedSearchCV"><br>Bonus: GridSearchCV and RandomizedSearchCV
-
-<img src="images/output_missing_values.png" width="700" alt="Blank TotalCharges values found and handled"><br>Blank TotalCharges values found and handled
-
-<img src="images/output_results_table.png" width="700" alt="Evaluation metrics for all six models"><br>Evaluation metrics for all six models
-
-<img src="images/output_comparison_table.png" width="700" alt="Model comparison table with advantages and limitations"><br>Model comparison table with advantages and limitations
-
-<img src="images/output_tuning_table.png" width="700" alt="Results of hyperparameter tuning"><br>Results of hyperparameter tuning
-
+- All results come from one 80/20 split of one dataset. Cross-validation on the training set points the same way, but a different split could reorder models that are close.
+- The dataset is a sample published by IBM, so these results show how the methods behave on this data and may not carry over to a real telecom company.
+- The models are judged at the default 0.5 cut-off. A natural next step is to choose the cut-off from the real cost of missing a churner against the cost of a retention offer.
+- A model estimate is a way to rank customers, not a certainty about any single person.
+- Feature importance shows which columns the model relied on. It does not prove that changing them would stop customers leaving.
 
 ## Running it
+
+To use the notebook, open it in Colab with the link at the top and run the cells in order. It saves the charts to `images/` and the result tables to `results/`. If the dataset is not found, upload `dataset/WA_Fn-UseC_-Telco-Customer-Churn.csv` in the Colab file panel.
+
+To run everything on your own machine:
 
 ```bash
 git clone https://github.com/Naughty000/telco-customer-churn-prediction.git
@@ -128,20 +217,31 @@ pip install -r requirements.txt
 jupyter notebook notebook/telco_churn_model_comparison.ipynb
 ```
 
-Or open the notebook in Colab with the link at the top and run all cells. It saves the charts to `images/` and the result tables to `results/`.
+For the dashboard, run it yourself:
+
+```bash
+pip install -r app/requirements.txt
+streamlit run app/app.py
+```
+
+It opens at http://localhost:8501 and reads the dataset and the files in `results/`.
 
 ## What is in the repository
 
 ```
 telco-customer-churn-prediction/
+  app/         app.py and requirements.txt (Streamlit dashboard)
   dataset/     WA_Fn-UseC_-Telco-Customer-Churn.csv
   notebook/    telco_churn_model_comparison.ipynb
   images/      charts and screenshots
   results/     CSV and JSON result tables
   report/      Task_02_Report.pdf and build_report.py
+  .streamlit/  config.toml (dashboard theme)
   requirements.txt
   README.md
 ```
+
+Libraries used: pandas, NumPy, scikit-learn, XGBoost, Matplotlib, Seaborn, Plotly and Streamlit, all in Python 3.
 
 ## Author
 
