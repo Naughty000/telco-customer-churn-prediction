@@ -38,6 +38,7 @@ REPO = f"https://github.com/Naughty000/{REPO_NAME}"
 NOTEBOOK_FILE = "telco_churn_model_comparison.ipynb"
 LIVE_APP = ""  # paste your Streamlit link here after deploying, for example https://your-name.streamlit.app
 VIDEO_URL = ""  # paste the github.com/user-attachments/assets/... link of your demo video here (optional)
+REPORT_VIEW_URL = ""  # where readers can view the PDF in the browser: your Google Drive file link or GitHub Pages link
 DATASET_URL = "https://www.kaggle.com/datasets/blastchar/telco-customer-churn"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -518,7 +519,7 @@ I also built a Streamlit dashboard in the `app` folder. It has four tabs: Overvi
 def build_readme():
     plain_conclusion = [c.replace("<b>", "").replace("</b>", "") for c in conclusion]
     m = comp.sort_values("F1", ascending=False)
-    report_blob = f"{REPO}/blob/main/report/Task_02_Report.pdf"
+    report_blob = REPORT_VIEW_URL or f"{REPO}/blob/main/report/Task_02_Report.pdf"
     report_raw = f"{REPO}/raw/main/report/Task_02_Report.pdf"
     colab = f"https://colab.research.google.com/github/Naughty000/{REPO_NAME}/blob/main/notebook/{NOTEBOOK_FILE}"
 
