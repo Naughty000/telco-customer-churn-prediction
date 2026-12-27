@@ -34,7 +34,7 @@ Report: [view online](https://github.com/Naughty000/telco-customer-churn-predict
 
 ## Why this dataset
 
-I chose Telco Customer Churn from Kaggle ([link](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)), a sample dataset published by IBM. It has 7,043 customers, well past the 1,000-record minimum, and it suits the task for three reasons. `TotalCharges` is stored as text and hides 11 blank values that `isnull()` cannot see. Most columns are categories that need encoding. And only 26.5% of customers churn, so the classes are imbalanced, which is the situation where accuracy alone misleads and precision, recall and F1 matter.
+I chose Telco Customer Churn from Kaggle , a sample dataset published by IBM. It has 7,043 customers, well past the 1,000-record minimum, and it suits the task for three reasons. `TotalCharges` is stored as text and hides 11 blank values that `isnull()` cannot see. Most columns are categories that need encoding. And only 26.5% of customers churn, so the classes are imbalanced, which is the situation where accuracy alone misleads and precision, recall and F1 matter.
 
 ## The data
 
