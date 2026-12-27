@@ -4,6 +4,12 @@ This is my submission for Task 02 of the Devixo Solutions AI/ML Internship Progr
 
 Notebook: [notebook/telco_churn_model_comparison.ipynb](notebook/telco_churn_model_comparison.ipynb) (you can also [open it in Colab](https://colab.research.google.com/github/Naughty000/telco-customer-churn-prediction/blob/main/notebook/telco_churn_model_comparison.ipynb))
 Report: [view online](https://github.com/Naughty000/telco-customer-churn-prediction/blob/main/report/Task_02_Report.pdf) | [download PDF](https://github.com/Naughty000/telco-customer-churn-prediction/raw/main/report/Task_02_Report.pdf)
+<!-- LIVE LINK: paste your Streamlit link, then delete this line and the line with the closing arrow.
+Live dashboard: [your-app-name.streamlit.app](PASTE-YOUR-STREAMLIT-LINK-HERE)
+END -->
+<!-- VIDEO LINK: after you add the demo video in the Dashboard section, delete this line and the closing line.
+Dashboard demo video: [watch it below](#dashboard)
+END -->
 
 ## At a glance
 
@@ -28,13 +34,14 @@ Report: [view online](https://github.com/Naughty000/telco-customer-churn-predict
 6. [Hyperparameter tuning (bonus)](#hyperparameter-tuning-bonus)
 7. [Conclusion](#conclusion)
 8. [Extra: regression metrics](#extra-regression-metrics)
-9. [Limits and next steps](#limits-and-next-steps)
-10. [Running it](#running-it)
-11. [What is in the repository](#what-is-in-the-repository)
+9. [Dashboard](#dashboard)
+10. [Limits and next steps](#limits-and-next-steps)
+11. [Running it](#running-it)
+12. [What is in the repository](#what-is-in-the-repository)
 
 ## Why this dataset
 
-I chose Telco Customer Churn from Kaggle , a sample dataset published by IBM. It has 7,043 customers, well past the 1,000-record minimum, and it suits the task for three reasons. `TotalCharges` is stored as text and hides 11 blank values that `isnull()` cannot see. Most columns are categories that need encoding. And only 26.5% of customers churn, so the classes are imbalanced, which is the situation where accuracy alone misleads and precision, recall and F1 matter.
+I chose Telco Customer Churn from [Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn), a sample dataset published by IBM. It has 7,043 customers, well past the 1,000-record minimum, and it suits the task for three reasons. `TotalCharges` is stored as text and hides 11 blank values that `isnull()` cannot see. Most columns are categories that need encoding. And only 26.5% of customers churn, so the classes are imbalanced, which is the situation where accuracy alone misleads and precision, recall and F1 matter.
 
 ## The data
 
@@ -177,15 +184,15 @@ Logistic Regression was tuned with `GridSearchCV`. Random Forest and XGBoost wer
 
 ## Conclusion
 
-I trained six classification models on the Telco Customer Churn data: Logistic Regression, Decision Tree, Random Forest, KNN, SVM and XGBoost. On the test set, Logistic Regression had the best F1 score (0.602), with precision 0.659 and recall 0.553. Logistic Regression had the best ROC-AUC (0.842). KNN trained fastest (0.00 s) and SVM slowest (6.13 s).
+I trained six classification models on the Telco Customer Churn data: Logistic Regression, Decision Tree, Random Forest, KNN, SVM and XGBoost. On the test set, Logistic Regression had the best F1 score (0.602), with precision 0.659 and recall 0.553. Logistic Regression also had the best ROC-AUC (0.842). KNN trained fastest (0.00 s) and SVM slowest (6.13 s).
 
 Why Logistic Regression came out ahead. Most of the features relate to churn in a fairly direct way (short tenure, month-to-month contracts and higher charges all push the odds up), and a simple model with few settings generalises well. The more complex models had little extra to learn and can start to fit noise. The lead is clear: the second-best model is 0.028 F1 points behind.
 
 Accuracy is misleading here. Only about 26.5% of customers churn, so every model reached a high accuracy, but recall averaged 27 percentage points lower than accuracy: the untuned models miss many of the customers who actually leave. That is why I judged the models mainly on F1 and recall.
 
-Tuning helped. After a cross-validated search, the tuned Random Forest reached an F1 of 0.635 (+0.071) and a recall of 0.759 (+0.257), while precision changed by -0.096. The searches favoured settings that give churners more weight, which catches more of them at the cost of more false alarms.
+Tuning helped. After a cross-validated search, the tuned Random Forest reached an F1 of 0.635 (+0.071) and a recall of 0.759 (+0.257), while precision changed by -0.096. The searches favoured settings that give churners more weight, which catches more of them at the cost of more false alarms. Tuning also changed the ranking: the baseline winner, Logistic Regression, was overtaken by the tuned Random Forest.
 
-Recommendation. If the goal is to find customers who are about to leave so they can be offered a retention deal, I would use the tuned Random Forest, because it catches the most churners for a similar overall score. The result should be treated as a ranking tool, not a guarantee: the models were tested on one split of one dataset, and a next step would be to try a different threshold or cost-sensitive learning once the cost of a missed churner is known.
+Recommendation. If the goal is to find customers who are about to leave so they can be offered a retention deal, I would use the tuned Random Forest, because it has the best F1 after tuning (0.635), which balances catching churners against false alarms. The tuned XGBoost has the highest recall (0.791), so it would be the better pick if missing a churner costs much more than a wasted offer. The result should be treated as a ranking tool, not a guarantee: the models were tested on one split of one dataset, and a next step would be to try a different threshold or cost-sensitive learning once the cost of a missed churner is known.
 
 ## Extra: regression metrics
 
@@ -195,6 +202,33 @@ The dataset's target is a yes/no label, so MAE, MSE, RMSE and R2 do not apply to
 |---|---|---|---|---|
 | Linear Regression | 0.789 | 1.105 | 1.051 | 0.999 |
 | Random Forest Regressor | 0.882 | 1.385 | 1.177 | 0.998 |
+
+Both models score close to 1 because the monthly price is mostly set by which services a customer has, so this target is easy to predict. It is shown to demonstrate the regression metrics, not as a finding about churn.
+
+## Dashboard
+
+I also built a Streamlit dashboard in the `app` folder. It has four tabs: Overview, Model comparison, Predict churn and Explore the data. The comparison tab charts any metrics you pick and shows the tuning results. The Predict churn tab estimates the risk of a customer leaving with any of the three tuned models, from a form of customer details, and for Logistic Regression it also shows what pushes the risk up or down.
+
+<!-- LIVE LINK AND VIDEO: paste your links, then delete this line and the closing line.
+Live dashboard: [open it here](PASTE-YOUR-STREAMLIT-LINK-HERE). Free apps go to sleep when nobody has used them for a while, so the first load can take about 30 seconds.
+
+Demo video:
+
+PASTE-THE-github.com/user-attachments/assets-LINK-HERE
+END -->
+
+<!-- APP SCREENSHOTS: upload app_overview.png, app_model_comparison.png, app_predict.png and app_explore.png to images/, then delete this line and the closing line.
+<table>
+<tr>
+<td><img src="images/app_overview.png" width="440"><br>Dashboard: overview</td>
+<td><img src="images/app_model_comparison.png" width="440"><br>Dashboard: model comparison</td>
+</tr>
+<tr>
+<td><img src="images/app_predict.png" width="440"><br>Dashboard: churn risk estimator</td>
+<td><img src="images/app_explore.png" width="440"><br>Dashboard: explore the data</td>
+</tr>
+</table>
+END -->
 
 ## Limits and next steps
 
